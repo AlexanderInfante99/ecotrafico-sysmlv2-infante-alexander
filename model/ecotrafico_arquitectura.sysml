@@ -5,6 +5,29 @@ package EcoTrafico_IoT_Arquitectura {
     // ========================================================================= 
     // 1. DOMINIO DE DATOS E ITEMS (Flujos de informacion y senales) 
     // ========================================================================= 
+    
+    
+
+    //SUBSISTEMA DE ENERGÍA---------
+    //Item y puerto de alimentacion DC
+    item def AlimentacionDC {
+        attribute voltajeNominalV : Real = 5.0;
+        attribute corrienteMaximaA : Real = 1.2;
+    }
+
+    port def PuertoAlimentacionDC {
+        out item energia : AlimentacionDC;
+    }
+
+    // 2. Bloque del subsistema de energia solar
+    part def SubsistemaEnergiaSolar {
+        attribute capacidadBateriaMah : Real = 5000.0;
+        attribute potenciaPanelWatts : Real = 6.0;
+
+        port outAlimentacion : PuertoAlimentacionDC;
+    }
+    //---------------------------------------
+    
     item def DatoClima { 
         attribute temperaturaCelsius : Real; 
         attribute humedadPorcentaje : Real; 
@@ -114,6 +137,11 @@ package EcoTrafico_IoT_Arquitectura {
         port outTelemetria : PuertoRedJSON; 
         port outAlertaLocal : PuertoAlertaLocal; 
         port outDisplayLocal : PuertoRedJSON; 
+
+        // Puerto de entrada en SubsistemaProcesamientoLocal (Energía)
+        port inEnergia : ~PuertoAlimentacionDC;
+
+        
     } 
  
     // Subsistema 3: Comunicacion (Borde - Nube) 
@@ -167,6 +195,9 @@ package EcoTrafico_IoT_Arquitectura {
  
         // Multiplicidad [0..1]: Componente opcional/extensible para Fase 2 
         part s7_inteligenciaArtificial : SubsistemaAnaliticaIA [0..1]; 
+
+        //Instancia en PlataformaEcoTraficoIoT (Energía)
+        part s8_energiaSolar : SubsistemaEnergiaSolar; 
  
         // Conexiones estructurales entre los 7 subsistemas 
         connect s1_adquisicion.outClima to s2_procesamiento.inClima; 
@@ -184,7 +215,11 @@ package EcoTrafico_IoT_Arquitectura {
         // Acoplamiento evolutivo hacia el Subsistema 7 (IA) 
         connect s4_almacenamiento.outExportacionIA to s7_inteligenciaArtificial.inHistorico; 
         connect s7_inteligenciaArtificial.outPrediccionVis to s5_visualizacion.inPrediccionesIA; 
-        connect s7_inteligenciaArtificial.outPrediccionAlerta to s6_alertas.inAlertaPredictivaIA; 
+        connect s7_inteligenciaArtificial.outPrediccionAlerta to s6_alertas.inAlertaPredictivaIA;
+
+        
+        //Conexion en PlataformaEcoTraficoIoT (Energía)
+        connect s8_energiaSolar.outAlimentacion to s2_procesamiento.inEnergia; 
     } 
     // =========================================================================
     // 6. VISTAS PARCIALES PARA DIAGRAMAS EN SYSIDE
@@ -236,10 +271,18 @@ package EcoTrafico_IoT_Arquitectura {
         expose SubsistemaVisualizacion;
         expose SubsistemaAlertas;
         expose SubsistemaAnaliticaIA;
+        expose SubsistemaEnergiaSolar;
     }
 
     // Muestra solo los 7 subsistemas ensamblados y sus conexiones (oculta los sensores internos)
     view Vista_Solo_7_Subsistemas_Conectados {
         expose PlataformaEcoTraficoIoT::*;
     }
+
+
+
+    
+
+
+
 } 
